@@ -60,8 +60,18 @@ function serializeJar(jar: CookieJar): string {
   return Array.from(jar.entries()).map(([k, v]) => `${k}=${v}`).join("; ");
 }
 
+// Buyhatke moved email login from giftVoucher to spend-apis; the old generateOtp
+// now answers "Invalid email!" for every address. Installed app builds still call
+// the old paths, so translate here rather than requiring an app update.
+const MOVED_PATHS: Record<string, string> = {
+  "giftVoucher/login/generateOtp": "spend-apis/login/send-otp",
+  "giftVoucher/login/verifyOtp": "spend-apis/login/verify-otp"
+};
+
 async function forward(request: Request, segments: string[]): Promise<NextResponse> {
-  const url = `${HOST}/${segments.join("/")}`;
+  const requestedPath = segments.join("/");
+  const path = MOVED_PATHS[requestedPath] ?? requestedPath;
+  const url = `${HOST}/${path}`;
   const incomingSession = request.headers.get(SESSION_HEADER_IN);
   const jar = parseCookieHeader(incomingSession);
 
