@@ -133,12 +133,19 @@ export async function startIgAuth(): Promise<IgOAuthReturn | null> {
   const authUrl = buildIgAuthorizeUrl();
   log.info("open auth session", { authUrl });
   try {
+    // Without an explicit browser, Android can hand the instagram.com URL to the
+    // Instagram app, which doesn't complete the login.
+    const browserPackage =
+      Platform.OS === "android"
+        ? (await WebBrowser.getCustomTabsSupportingBrowsersAsync().catch(() => null))
+            ?.preferredBrowserPackage
+        : undefined;
     const result = await WebBrowser.openAuthSessionAsync(
       authUrl,
       MOBILE_RETURN_SCHEME,
       Platform.OS === "ios"
         ? { preferEphemeralSession: true, showInRecents: false }
-        : { showInRecents: false }
+        : { showInRecents: false, ...(browserPackage ? { browserPackage } : {}) }
     );
     if (result.type !== "success" || !("url" in result) || !result.url) {
       log.info("auth session closed", { type: result.type });
