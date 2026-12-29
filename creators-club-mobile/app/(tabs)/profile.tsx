@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -25,6 +26,7 @@ import {
   fetchIgMediaInsights,
   fetchIgRecentMedia,
   isVideoMedia,
+  isIgTokenStillValid,
   startIgAuth,
   summarizeEngagement,
   type IgInsightsSummary,
@@ -64,6 +66,8 @@ export default function ProfileScreen() {
   const [recentMedia, setRecentMedia] = useState<IgRecentMedia[]>([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
+  /** The account was linked before, but its token has expired or been revoked. */
+  const [needsReconnect, setNeedsReconnect] = useState(false);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [selectedMedia, setSelectedMedia] = useState<IgRecentMedia | null>(null);
   const [selectedMetrics, setSelectedMetrics] = useState<Record<string, number> | null>(null);
@@ -129,9 +133,32 @@ export default function ProfileScreen() {
     setProfile((p as ProfileRow | null) ?? null);
   }, [userId]);
 
+  // On focus, not just on mount: the OAuth deep link (app/auth.tsx) links the
+  // account and then returns to this already-mounted tab.
+  useFocusEffect(
+    useCallback(() => {
+      refresh().finally(() => setLoading(false));
+    }, [refresh])
+  );
+
   useEffect(() => {
-    refresh().finally(() => setLoading(false));
-  }, [refresh]);
+    if (!creator?.ig_username) {
+      setNeedsReconnect(false);
+      return;
+    }
+    const token = creator.ig_long_lived_token;
+    if (!token) {
+      setNeedsReconnect(true);
+      return;
+    }
+    let cancelled = false;
+    void isIgTokenStillValid(token).then((ok) => {
+      if (!cancelled) setNeedsReconnect(!ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [creator?.ig_username, creator?.ig_long_lived_token]);
 
   const loadInsights = useCallback(async () => {
     if (!creator?.ig_long_lived_token) return;
@@ -311,21 +338,23 @@ export default function ProfileScreen() {
                   />
                 ) : null}
               </View>
-              {savedHandle ? null : (
+              {savedHandle && !needsReconnect ? null : (
                 <PrimaryButton
-                  label="Verify with Instagram"
+                  label={needsReconnect ? "Reconnect Instagram" : "Verify with Instagram"}
                   onPress={onVerifyInstagram}
                   loading={connecting}
                 />
               )}
               <Text style={styles.hint}>
-                {savedHandle
-                  ? igInsights
-                    ? "Connected via Meta — followers, reach and engagement refresh automatically."
-                    : "Connected via Meta — followers and engagement refresh automatically."
-                  : igInsights
-                    ? "Login once — we fetch followers, reach, and engagement directly from Meta."
-                    : "Login once — we fetch your followers and engagement directly from Meta."}
+                {needsReconnect
+                  ? "Your Instagram connection has ended. Reconnect to see your stats and use Auto DM."
+                  : savedHandle
+                    ? igInsights
+                      ? "Connected via Meta — followers, reach and engagement refresh automatically."
+                      : "Connected via Meta — followers and engagement refresh automatically."
+                    : igInsights
+                      ? "Login once — we fetch followers, reach, and engagement directly from Meta."
+                      : "Login once — we fetch your followers and engagement directly from Meta."}
               </Text>
             </>
           )}

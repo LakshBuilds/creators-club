@@ -138,7 +138,7 @@ export default function InstagramConnectScreen() {
           <Text style={styles.title}>Verify your Instagram</Text>
           <Text style={styles.subtitle}>
             Connect your creator / business account so brands can see real
-            insights. We never post on your behalf.
+            insights. We only post comments and replies that you write or set up.
           </Text>
 
           <View style={styles.card}>
