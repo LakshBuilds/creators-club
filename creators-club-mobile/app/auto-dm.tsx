@@ -28,7 +28,7 @@ import {
   sendIgPrivateReply,
   type IgRecentMedia
 } from "../lib/instagramOAuth";
-import { igAdvancedEnabled } from "../lib/features";
+import { igCommentsEnabled } from "../lib/features";
 import { createLogger } from "../lib/logger";
 import { useSession } from "../lib/session";
 import { supabase } from "../lib/supabase";
@@ -234,7 +234,7 @@ export default function AutoDmScreen() {
                 Go to Profile → Verify Instagram, then come back here.
               </Text>
             </View>
-          ) : !igAdvancedEnabled(creator.ig_username) ? (
+          ) : !igCommentsEnabled(creator.ig_username) ? (
             // Comment-triggered Auto-DM needs manage_comments (to detect the
             // comment) — test-users-only until Instagram re-approves it. Hide
             // the setup UI for public accounts so they don't hit dead calls.

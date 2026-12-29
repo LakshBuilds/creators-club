@@ -31,7 +31,7 @@ import {
   type IgRecentMedia
 } from "../../lib/instagramOAuth";
 import { saveSummary } from "../../lib/creatorScore";
-import { igAdvancedEnabled } from "../../lib/features";
+import { igInsightsEnabled } from "../../lib/features";
 import { createLogger } from "../../lib/logger";
 import { useSession } from "../../lib/session";
 import { supabase } from "../../lib/supabase";
@@ -72,10 +72,10 @@ export default function ProfileScreen() {
 
   const openMediaInsights = useCallback(
     async (item: IgRecentMedia) => {
-      // Insights (reach/views) need manage_insights, which isn't approved for
-      // public accounts yet. For them, tapping a post just opens it in
-      // Instagram instead of the (would-fail) insights sheet.
-      if (!igAdvancedEnabled(creator?.ig_username)) {
+      // Insights (reach/views) need manage_insights. If that gate is closed for
+      // this account, tapping a post just opens it in Instagram instead of the
+      // (would-fail) insights sheet.
+      if (!igInsightsEnabled(creator?.ig_username)) {
         if (item.permalink) Linking.openURL(item.permalink).catch(() => {});
         return;
       }
@@ -149,10 +149,10 @@ export default function ProfileScreen() {
       const initialSummary = summarizeEngagement(me, media);
       setInsights(initialSummary);
       void saveSummary(initialSummary);
-      // reach/views come from manage_insights, which is test-users-only until
-      // re-approval. Skip the insights fetch for public accounts — the basic
-      // summary (followers, likes) is all their UI shows.
-      if (igAdvancedEnabled(creator.ig_username)) {
+      // reach/views come from manage_insights. Skip the fetch when that gate is
+      // closed for this account; the basic summary (followers, likes) is all
+      // the UI shows then.
+      if (igInsightsEnabled(creator.ig_username)) {
         await attachIgMediaInsights(media, token);
       }
       setRecentMedia([...media]);
@@ -224,7 +224,7 @@ export default function ProfileScreen() {
   const displayName =
     profile?.full_name?.trim() || userDisplayName(session?.user);
   const savedHandle = creator?.ig_username ?? null;
-  const igAdvanced = igAdvancedEnabled(savedHandle);
+  const igInsights = igInsightsEnabled(savedHandle);
   const niches = creator?.categories ?? [];
 
   return (
@@ -279,7 +279,7 @@ export default function ProfileScreen() {
             }
           />
           <Divider />
-          {igAdvanced ? (
+          {igInsights ? (
             <>
               <StatCard label="Avg Reach" value={formatCount(insights?.avgReach) ?? "—"} />
               <Divider />
@@ -320,10 +320,10 @@ export default function ProfileScreen() {
               )}
               <Text style={styles.hint}>
                 {savedHandle
-                  ? igAdvanced
+                  ? igInsights
                     ? "Connected via Meta — followers, reach and engagement refresh automatically."
                     : "Connected via Meta — followers and engagement refresh automatically."
-                  : igAdvanced
+                  : igInsights
                     ? "Login once — we fetch followers, reach, and engagement directly from Meta."
                     : "Login once — we fetch your followers and engagement directly from Meta."}
               </Text>
