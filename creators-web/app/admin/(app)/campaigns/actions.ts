@@ -3,11 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminClient } from "@/lib/admin-supabase";
-import { getAdminSession } from "@/lib/admin-session";
+import { requireAdminSession } from "@/lib/admin-session";
 
 export async function createCampaign(formData: FormData) {
-  const session = await getAdminSession();
-  if (!session) throw new Error("Not authenticated");
+  await requireAdminSession();
   const supabase = getAdminClient();
 
   const title = String(formData.get("title") ?? "").trim();
@@ -54,6 +53,7 @@ export async function createCampaign(formData: FormData) {
 }
 
 export async function setCampaignStatus(id: string, status: "open" | "closed" | "archived") {
+  await requireAdminSession();
   const supabase = getAdminClient();
   const { error } = await supabase.from("campaigns").update({ status }).eq("id", id);
   if (error) throw new Error(error.message);
