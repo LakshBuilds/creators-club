@@ -1,12 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
+  Keyboard,
   Linking,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -60,6 +59,7 @@ export default function CommentsScreen() {
   const [draft, setDraft] = useState<Draft>(NEW);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const inputRef = useRef<TextInput>(null);
 
   const load = useCallback(async () => {
     if (!userId || !mediaId) return;
@@ -99,6 +99,8 @@ export default function CommentsScreen() {
   function startDraft(next: Draft, initial = "") {
     setDraft(next);
     setText(initial);
+    if (next.kind === "new") Keyboard.dismiss();
+    else inputRef.current?.focus();
   }
 
   async function onSubmit() {
@@ -163,7 +165,7 @@ export default function CommentsScreen() {
     return (
       <View key={item.id} style={[styles.card, parent && styles.replyCard]}>
         <Text style={styles.author}>
-          @{item.username ?? "instagram user"}
+          {item.username ? `@${item.username}` : "Instagram user"}
           {mine ? <Text style={styles.you}>  You</Text> : null}
         </Text>
         <Text style={styles.body}>{item.text ?? ""}</Text>
@@ -213,7 +215,7 @@ export default function CommentsScreen() {
     draft.kind === "new"
       ? "Add a comment"
       : draft.kind === "reply"
-        ? `Reply to @${draft.to.username ?? "comment"}`
+        ? `Reply to ${draft.to.username ? `@${draft.to.username}` : "comment"}`
         : "Edit your comment";
   const buttonLabel =
     draft.kind === "new" ? "Post comment" : draft.kind === "reply" ? "Post reply" : "Save edit";
@@ -231,77 +233,72 @@ export default function CommentsScreen() {
         }}
       />
       <SafeAreaView style={styles.safe} edges={["bottom"]}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={90}
-        >
-          <ScrollView
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          >
-            {permalink ? (
-              <Pressable
-                accessibilityRole="link"
-                style={styles.openLink}
-                onPress={() => Linking.openURL(permalink).catch(() => {})}
-              >
-                <Ionicons name="logo-instagram" size={16} color={colors.brand.primary} />
-                <Text style={styles.openLinkText}>Open this post in Instagram</Text>
-              </Pressable>
-            ) : null}
-            {loading ? (
-              <ActivityIndicator color={colors.brand.primary} />
-            ) : loadError ? (
-              <Text style={styles.empty}>{loadError}</Text>
-            ) : comments.length === 0 ? (
-              <Text style={styles.empty}>No comments yet. Add the first one below.</Text>
-            ) : (
-              comments.map((c) => (
-                <View key={c.id}>
-                  {renderItem(c, null)}
-                  {c.replies.map((r) => renderItem(r, c))}
-                </View>
-              ))
-            )}
-          </ScrollView>
-
-          {token && !loading && !loadError ? (
-            <View style={styles.composer}>
-              <View style={styles.composerHeader}>
-                <Text style={styles.composerTitle}>{boxTitle}</Text>
-                {draft.kind !== "new" ? (
-                  <Pressable onPress={() => startDraft(NEW)} disabled={busy} hitSlop={8}>
-                    <Text style={styles.cancel}>Cancel</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              {draft.kind === "edit" ? (
-                <Text style={styles.note}>
-                  Instagram doesn’t let apps change a posted comment, so saving posts
-                  your new text and removes the old comment
-                  {draft.hasReplies ? ", along with its replies" : ""}.
-                </Text>
+        {/* Kept above the list so the keyboard can never cover it. */}
+        {token && !loading && !loadError ? (
+          <View style={styles.composer}>
+            <View style={styles.composerHeader}>
+              <Text style={styles.composerTitle}>{boxTitle}</Text>
+              {draft.kind !== "new" ? (
+                <Pressable onPress={() => startDraft(NEW)} disabled={busy} hitSlop={8}>
+                  <Text style={styles.cancel}>Cancel</Text>
+                </Pressable>
               ) : null}
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                multiline
-                editable={!busy}
-                style={styles.input}
-                placeholder="Write here…"
-                placeholderTextColor={colors.text.muted}
-              />
-              <PrimaryButton
-                label={buttonLabel}
-                onPress={onSubmit}
-                loading={busy}
-                disabled={!text.trim()}
-              />
             </View>
+            {draft.kind === "edit" ? (
+              <Text style={styles.note}>
+                Instagram doesn’t let apps change a posted comment, so saving posts
+                your new text and removes the old comment
+                {draft.hasReplies ? ", along with its replies" : ""}.
+              </Text>
+            ) : null}
+            <TextInput
+              ref={inputRef}
+              value={text}
+              onChangeText={setText}
+              multiline
+              editable={!busy}
+              style={styles.input}
+              placeholder="Write here…"
+              placeholderTextColor={colors.text.muted}
+            />
+            <PrimaryButton
+              label={buttonLabel}
+              onPress={onSubmit}
+              loading={busy}
+              disabled={!text.trim()}
+            />
+          </View>
+        ) : null}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
+          {permalink ? (
+            <Pressable
+              accessibilityRole="link"
+              style={styles.openLink}
+              onPress={() => Linking.openURL(permalink).catch(() => {})}
+            >
+              <Ionicons name="logo-instagram" size={16} color={colors.brand.primary} />
+              <Text style={styles.openLinkText}>Open this post in Instagram</Text>
+            </Pressable>
           ) : null}
-        </KeyboardAvoidingView>
+          {loading ? (
+            <ActivityIndicator color={colors.brand.primary} />
+          ) : loadError ? (
+            <Text style={styles.empty}>{loadError}</Text>
+          ) : comments.length === 0 ? (
+            <Text style={styles.empty}>No comments yet. Add the first one above.</Text>
+          ) : (
+            comments.map((c) => (
+              <View key={c.id}>
+                {renderItem(c, null)}
+                {c.replies.map((r) => renderItem(r, c))}
+              </View>
+            ))
+          )}
+        </ScrollView>
       </SafeAreaView>
     </>
   );
@@ -365,8 +362,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
     backgroundColor: colors.surface.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.surface.border
+    borderBottomWidth: 1,
+    borderBottomColor: colors.surface.border
   },
   composerHeader: { flexDirection: "row", justifyContent: "space-between" },
   composerTitle: { ...typography.bodyStrong, color: colors.text.primary },

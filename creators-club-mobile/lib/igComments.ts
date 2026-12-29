@@ -33,16 +33,52 @@ async function call<T>(
   return body as T;
 }
 
+type RawComment = {
+  id: string;
+  text?: string;
+  timestamp?: string;
+  username?: string;
+  from?: { username?: string };
+  parent_id?: string;
+  replies?: { data?: RawComment[] };
+};
+
+/**
+ * Instagram lists replies twice: nested under their parent and again at the
+ * top level. The username can also be missing from one of the two copies, so
+ * keep the nested one and fill in its username from the other.
+ */
+export function toCommentThreads(raw: RawComment[]): IgComment[] {
+  const names = new Map<string, string>();
+  const replyIds = new Set<string>();
+  for (const c of raw) {
+    for (const item of [c, ...(c.replies?.data ?? [])]) {
+      const name = item.username ?? item.from?.username;
+      if (name) names.set(item.id, name);
+    }
+    for (const r of c.replies?.data ?? []) replyIds.add(r.id);
+  }
+  const clean = (c: RawComment): IgReply => ({
+    id: c.id,
+    text: c.text,
+    timestamp: c.timestamp,
+    username: names.get(c.id)
+  });
+  return raw
+    .filter((c) => !c.parent_id && !replyIds.has(c.id))
+    .map((c) => ({ ...clean(c), replies: (c.replies?.data ?? []).map(clean) }));
+}
+
 export async function fetchIgComments(
   mediaId: string,
   accessToken: string
 ): Promise<IgComment[]> {
-  type Raw = IgReply & { replies?: { data?: IgReply[] } };
-  const body = await call<{ data?: Raw[] }>(`${mediaId}/comments`, "GET", accessToken, {
-    fields: "id,text,timestamp,username,replies{id,text,timestamp,username}",
+  const fields = "id,text,timestamp,username,from,parent_id";
+  const body = await call<{ data?: RawComment[] }>(`${mediaId}/comments`, "GET", accessToken, {
+    fields: `${fields},replies{${fields}}`,
     limit: "50"
   });
-  return (body.data ?? []).map((c) => ({ ...c, replies: c.replies?.data ?? [] }));
+  return toCommentThreads(body.data ?? []);
 }
 
 export async function addIgComment(
