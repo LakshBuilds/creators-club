@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminClient } from "@/lib/admin-supabase";
 
 // submissions.status CHECK only allows submitted/revision/approved/paid —
@@ -15,6 +16,7 @@ const STATUS_MAP: Record<string, string> = {
 };
 
 export async function decideDraft(formData: FormData) {
+  await requireAdminSession();
   const submissionId = String(formData.get("submissionId") ?? "");
   const decision = String(formData.get("decision") ?? "");
   const reviewNote = String(formData.get("reviewNote") ?? "").trim();

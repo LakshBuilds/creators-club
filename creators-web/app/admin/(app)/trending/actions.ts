@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminClient } from "@/lib/admin-supabase";
 import { fetchOgImage } from "@/lib/og-image";
 import { selfHostImage } from "@/lib/poster-storage";
@@ -14,6 +15,7 @@ function readNum(v: FormDataEntryValue | null, fallback = 0): number {
 }
 
 export async function createReel(formData: FormData) {
+  await requireAdminSession();
   const supabase = getAdminClient();
   const video_url = String(formData.get("video_url") ?? "").trim();
   if (!video_url) return;
@@ -33,6 +35,7 @@ export async function createReel(formData: FormData) {
 }
 
 export async function createProduct(formData: FormData) {
+  await requireAdminSession();
   const supabase = getAdminClient();
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
@@ -48,6 +51,7 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function createAudio(formData: FormData) {
+  await requireAdminSession();
   const supabase = getAdminClient();
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
@@ -68,6 +72,7 @@ export async function createAudio(formData: FormData) {
 }
 
 export async function toggleActive(formData: FormData) {
+  await requireAdminSession();
   const supabase = getAdminClient();
   const id = String(formData.get("id") ?? "");
   const table = String(formData.get("table") ?? "") as Table;
@@ -78,6 +83,7 @@ export async function toggleActive(formData: FormData) {
 }
 
 export async function removeRow(formData: FormData) {
+  await requireAdminSession();
   const supabase = getAdminClient();
   const id = String(formData.get("id") ?? "");
   const table = String(formData.get("table") ?? "") as Table;

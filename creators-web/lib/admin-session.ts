@@ -12,3 +12,14 @@ export async function getAdminSession(): Promise<AdminSessionPayload | null> {
     return null;
   }
 }
+
+/**
+ * Returns the admin session or throws. Call this first in every admin server
+ * action: the admin layout's redirect only protects pages, while actions can be
+ * invoked directly with a POST.
+ */
+export async function requireAdminSession(): Promise<AdminSessionPayload> {
+  const session = await getAdminSession();
+  if (!session) throw new Error("Not authenticated");
+  return session;
+}

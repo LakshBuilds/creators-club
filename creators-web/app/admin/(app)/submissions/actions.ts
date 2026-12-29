@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAdminSession } from "@/lib/admin-session";
 import { getAdminClient } from "@/lib/admin-supabase";
 import { ALLOWED_TRANSITIONS, type SubmissionStatus } from "./status";
 
 export async function setSubmissionStatus(id: string, to: SubmissionStatus) {
+  await requireAdminSession();
   const supabase = getAdminClient();
 
   // Read current state under a single round-trip and validate the transition
