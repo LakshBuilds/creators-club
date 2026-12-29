@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -65,6 +65,7 @@ const INTRO_SEEN_KEY = "auto_dm_intro_seen_v1";
 
 export default function AutoDmScreen() {
   const { session } = useSession();
+  const router = useRouter();
   const userId = session?.user.id;
 
   const [creator, setCreator] = useState<CreatorRow | null>(null);
@@ -291,6 +292,24 @@ export default function AutoDmScreen() {
                           : "Saved, currently off — tap to edit"
                         : "Tap to set up"}
                     </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={8}
+                      style={styles.commentsBtn}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/comments",
+                          params: { mediaId: reel.id, permalink: reel.permalink ?? "" }
+                        })
+                      }
+                    >
+                      <Ionicons
+                        name="chatbubble-ellipses-outline"
+                        size={14}
+                        color={colors.brand.primary}
+                      />
+                      <Text style={styles.commentsBtnText}>Manage comments</Text>
+                    </Pressable>
                   </View>
                   <Switch
                     value={active}
@@ -626,6 +645,14 @@ const styles = StyleSheet.create({
     color: colors.text.muted,
     marginTop: 2
   },
+  commentsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: spacing.xs,
+    marginTop: spacing.xs
+  },
+  commentsBtnText: { ...typography.caption, color: colors.brand.primary },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
   modalSheet: {

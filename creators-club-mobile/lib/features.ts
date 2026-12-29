@@ -28,7 +28,8 @@ const IG_TESTER_USERNAMES = new Set([
   "chiragonscreen",
   "hatke_automation",
   "thebigtalk_media",
-  "laksh_mahajan_"
+  "laksh_mahajan_",
+  "goodmorningcuties"
 ]);
 
 function normalizeHandle(username: string | null | undefined): string {
